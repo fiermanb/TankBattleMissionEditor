@@ -164,6 +164,8 @@ SPAWN_FIELDS = [
     ("Through hedges", "Through_Hedges", "bool"),
     ("Attack distance", "Attack_Distance", "float"),
     ("Approach distance", "Approach_Distance", "float"),
+    ("Approach offset", "Approach_Offset", "float"),
+    ("Reposition delay", "Reposition_Delay", "float"),
     ("Open fire distance", "OpenFire_Distance", "float"),
     ("Lost count", "Lost_Count", "float"),
     ("Extra visibility", "Extended_Visibility", "float"),
@@ -196,6 +198,11 @@ MISSION_FIELDS = [
     ("MonoBehaviour", "Lighting_Control_CS", "Dust particles", "Dust_Particle_Multiplier", "float"),
     ("MonoBehaviour", "Game_Controller_CS", "Recon plane available", "Available_Recon_Plane", "bool"),
     ("MonoBehaviour", "Game_Controller_CS", "AI detection level", "AI_Detection_Level", "int"),
+    ("MonoBehaviour", "Game_Controller_CS", "AI search time multiplier", "AI_Search_Time_Multiplier", "float"),
+    ("MonoBehaviour", "Game_Controller_CS", "AI leaf detection (m)", "AI_Leaf_Detection_Distance", "float"),
+    ("MonoBehaviour", "Game_Controller_CS", "Invert hedge area", "Invert_Hedge_Area", "bool"),
+    ("MonoBehaviour", "Game_Controller_CS", "Position marker above tank", "Position_Marker_Above_Tank", "bool"),
+    ("MonoBehaviour", "Game_Controller_CS", "Near-miss alert", "Enable_Near_Miss_Alert", "bool"),
     ("MonoBehaviour", "Score_Manager_CS", "Assist score", "Enable_Assist_Score", "bool"),
 ]
 

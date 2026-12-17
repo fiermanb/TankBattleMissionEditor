@@ -20,9 +20,11 @@ WHAT IT DOES
 ------------
 - Move, rotate, add, copy and delete tanks, waypoints and scenery.
 - Tank settings: type, side, AI behaviour, respawns, unit group, follow target,
-  patrol target, hearing the player's gunfire.
+  patrol target, hearing the player's gunfire, approach offset, reposition
+  delay.
 - Mission settings (nothing selected): lighting (day, dusk or night for
-  custom scenarios), fog, visibility, recon plane, AI detection level.
+  custom scenarios), fog, visibility, recon plane, AI detection, search time
+  and leaf detection, hedge area, position marker, near-miss alert.
 - Events: Properties show only the fields of the event's type and trigger.
 - Objects pane: new tanks, routes, waypoints, events, trigger areas and
   objects from any mission. Click an item to choose the Add tool for it, then

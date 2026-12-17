@@ -70,6 +70,8 @@ AI_FIELDS = [
     ("New_Through_Hedges", "Through hedges", "bool", "", "Drive through hedges"),
     ("New_Approach_Distance", "Approach distance", "float", "m",
      "Distance to which the tank closes in on an enemy; inf = holds its position"),
+    ("New_Approach_Offset", "Approach offset", "float", "m", ""),
+    ("New_Reposition_Delay", "Reposition delay", "float", "s", ""),
     ("New_Attack_Distance", "Attack distance", "float", "m", ""),
     ("New_OpenFire_Distance", "Open fire distance", "float", "m", "Distance from which the tank fires"),
     ("New_Lost_Count", "Lost count", "float", "s", "Time before a lost enemy is given up"),
