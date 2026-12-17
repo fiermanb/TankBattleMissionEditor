@@ -46,6 +46,7 @@ import datetime
 import gzip
 import json
 import os
+import re
 import shutil
 import io
 import zipfile
@@ -150,6 +151,36 @@ def walk_pptrs(value, fn):
     return value
 
 
+def similar_names(a, b):
+    """True when two asset names are the same words: case, '-', '_' and other
+    separators do not count, numbers must be equal, and a word of at least four
+    letters may have up to two more letters in the other name (game updates
+    rename assets so: 'Reticle_Lines (Russia)' and 'Reticle_Lines (Russian)',
+    'T-34_76_TankProp' and 'T-34-76_TankProp')."""
+    wa, wb = re.findall(r"[a-z]+|[0-9]+", a.lower()), re.findall(r"[a-z]+|[0-9]+", b.lower())
+    if len(wa) != len(wb):
+        return False
+    for x, y in zip(wa, wb):
+        if x == y:
+            continue
+        short, long_ = sorted((x, y), key=len)
+        if not (short.isalpha() and len(short) >= 4 and long_.startswith(short) and len(long_) - len(short) <= 2):
+            return False
+    return True
+
+
+def match_player_tanks(stored, current):
+    """The stored player's tank choice {prop name: (available, free)} keyed by
+    the prop names of the installed game. A name that is not in the game matches
+    the only similar one (similar_names()); unmatched names are left out."""
+    out = {}
+    for prop, value in stored.items():
+        found = [prop] if prop in current else [c for c in current if similar_names(prop, c)]
+        if len(found) == 1:
+            out[found[0]] = tuple(value)
+    return out
+
+
 def default_value(node):
     """Zero value for a type tree node (used for fields a script gained)."""
     t = node.m_Type
@@ -229,7 +260,9 @@ class AssetIndex:
         """(file, pid) of the object that was `pid` in `file` and described as
         desc (from describe()) when backed up, or None. In order: the same object
         at the same path id; the same type, name and ordinal; the only object of
-        that type and name in the file; the only one in any other game file."""
+        that type and name in the file; the only one in any other game file;
+        the only object of that type in the file with a similar name
+        (similar_names())."""
         t, name, n = desc
         fwd, rev, by_name = self.table(file)
         if fwd.get(pid) == (t, name, n):
@@ -249,7 +282,11 @@ class AssetIndex:
             hits += [(other, p) for p in c]
             if len(hits) > 1:
                 return None
-        return hits[0] if len(hits) == 1 else None
+        if hits:
+            return hits[0]
+        similar = [pids[0] for (ct, cname), pids in by_name.items()
+                   if ct == t and len(pids) == 1 and similar_names(name, cname)]
+        return (file, similar[0]) if len(similar) == 1 else None
 
 
 class ScenarioBackups:
@@ -711,8 +748,7 @@ class ScenarioBackups:
             raise ValueError("this scenario is not in the game")
         removable, kept = sm.removable()
         if not any(s["scene_id"] == scene_id for s in removable):
-            raise ValueError("this scenario was made by another copy of the editor (the installed program or "
-                             "the source version); remove it with that copy")
+            raise ValueError("this scenario was made by another copy of the editor; remove it with that copy")
         others = sorted((s for s in removable if s["scene_id"] != scene_id), key=lambda s: s["battle_index"])
         for s in sm.custom:
             self.backup(s)
@@ -791,7 +827,8 @@ class ScenarioBackups:
         report += sync_mission(self.ctx, sm, battle, sm.backup_dir)[:1]
         if meta.get("player_tanks"):
             try:
-                sm.set_player_tanks(entry, {k: tuple(v) for k, v in meta["player_tanks"].items()})
+                current = {t["prop"] for t in sm.player_tanks(entry)}
+                sm.set_player_tanks(entry, match_player_tanks(meta["player_tanks"], current))
                 entry = next(c for c in sm.custom if c["battle_index"] == battle_idx)
             except ValueError as e:
                 report.append(f"The player's tank choice could not be restored: {e}")

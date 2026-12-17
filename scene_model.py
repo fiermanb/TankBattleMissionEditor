@@ -41,9 +41,8 @@ EVENT_TYPES = {
     13: "Enable events",
 }
 TRIGGER_TYPES = {0: "Timer", 1: "Tanks destroyed", 2: "Tank in trigger area"}
-# confirmed in game (trigger test, 2026-10-11): the setting selects the tanks an
-# area trigger reacts to (one area can trigger several events); for 'tanks
-# destroyed' triggers setting 1 behaved as 0
+# the tanks an area trigger reacts to (one area can trigger several events);
+# 'tanks destroyed' triggers treat setting 1 as 0
 TRIGGER_SETTINGS = {0: "Listed tanks", 1: "Any hostile tank", 2: "Any friendly tank"}
 OPERATORS = {0: "All listed tanks", 1: "Any listed tank"}
 RELATIONSHIPS = {0: "Friendly", 1: "Hostile"}
@@ -174,14 +173,10 @@ def mesh_aabb(ctx, sc, pptr):
     fid, mpid = pptr["m_FileID"], pptr["m_PathID"]
     if mpid == 0:
         return None
-    if fid == 0:
-        key = (sc.path, mpid)
-        sf = sc.sf
-    else:
-        key = (sc.externals[fid - 1], mpid)
-        sf = ctx.external(key[0])
+    key = (sc.path if fid == 0 else sc.externals[fid - 1], mpid)
     if key in cache:
         return cache[key]
+    sf = sc.sf if fid == 0 else ctx.external(key[0])
     result = None
     try:
         o = sf.objects[mpid]

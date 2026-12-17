@@ -23,9 +23,8 @@ night on a fog scenario keeps its short visibility. Dust particles are not
 darkened by the light, so the darker presets turn them down (the fog missions
 use 0.1 too). Night switches the fog on and raises its density to at least
 0.002: the dark fog takes the daytime green out of the distant terrain and
-joins it to the night sky (tested in the game, Kursk - Deep Defense). The
-bluish moonlight and ambient light take the olive out of the near ground
-without turning the tanks purple (a stronger blue did).
+joins it to the night sky. The bluish moonlight and ambient light take the
+olive out of the near ground; a stronger blue turns the tanks purple.
 
 Day is the lighting of the mission the scenario was made from. The sky copy is
 not part of the battle scene, so backups record it (sky_record()) and a

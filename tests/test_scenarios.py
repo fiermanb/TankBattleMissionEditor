@@ -238,5 +238,33 @@ class TwoEditorCopiesTest(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(data, f"level{i}")), f"level{i} is registered")
 
 
+@unittest.skipUnless(os.path.isdir(GAME), "game not installed")
+class LeftoverFilesTest(unittest.TestCase):
+    def test_new_scenario_replaces_leftover_files(self):
+        """A new scenario at the scene index of a removed one replaces the
+        leftover files; a file linked to them stays unchanged."""
+        tmp = tempfile.mkdtemp(dir=os.path.dirname(GAME))
+        self.addCleanup(remove_tree, tmp)
+        game = os.path.join(tmp, "game")
+        os.makedirs(game)
+        data = mirror_game(game)
+        ctx = GameContext(game)
+        base = len(ctx.scene_names)
+        outside = os.path.join(tmp, "outside.bin")
+        with open(outside, "wb") as f:
+            f.write(b"leftover")
+        for i in (base, base + 1):
+            for name in (f"level{i}", f"sharedassets{i}.assets"):
+                path = os.path.join(data, name)
+                if os.path.exists(path):
+                    os.remove(path)
+                os.link(outside, path)
+        mgr = ScenarioManager(ctx, os.path.join(tmp, "backups"))
+        src = next(p for p, d in mgr.missions() if d["Battle_Scene_Name"] == "10_Urban_Area_Close_Combat_Basic")
+        self.assertEqual(mgr.create(src, "Leftover", "x"), (base, base + 1))
+        with open(outside, "rb") as f:
+            self.assertEqual(f.read(), b"leftover")
+
+
 if __name__ == "__main__":
     unittest.main()

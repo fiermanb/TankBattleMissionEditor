@@ -17,8 +17,7 @@ for its level of detail, which are recalculated on save (lod_tables): the
 lowest and highest height of each patch, and the largest error of drawing the
 patch with its coarser vertex grid. Patches are 16 x 16 cells (17 samples) at
 the finest level and double per level; both tables list the finest level
-first, row by row. Their formulas were checked against all six terrains of the
-game (equal within float rounding).
+first, row by row.
 """
 
 import copy

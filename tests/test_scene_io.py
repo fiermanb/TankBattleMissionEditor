@@ -79,6 +79,27 @@ class SceneIoTest(unittest.TestCase):
                 self.assertEqual(sf.objects[pid].get_raw_data(), o.get_raw_data())
         self.assertEqual(sf.header.data_offset % 16, 0)
 
+    def test_external_follows_the_file_on_disk(self):
+        """A file written after it was read (for example a new scenario at the
+        index of a removed one) is read again."""
+        import shutil
+        import tempfile
+        from test_scenarios import mirror_game, remove_tree
+        tmp = tempfile.mkdtemp(dir=os.path.dirname(GAME))
+        self.addCleanup(remove_tree, tmp)
+        game = os.path.join(tmp, "game")
+        os.makedirs(game)
+        mirror_game(game)
+        ctx = GameContext(game)
+        first = ctx.external("sharedassets5.assets")
+        self.assertIs(ctx.external("sharedassets5.assets"), first)
+        path = os.path.join(ctx.data_dir, "sharedassets5.assets")
+        shutil.copyfile(os.path.join(ctx.data_dir, "sharedassets2.assets"), path + ".tmp")
+        os.replace(path + ".tmp", path)
+        again = ctx.external("sharedassets5.assets")
+        self.assertIsNot(again, first)
+        self.assertEqual(set(again.objects), set(ctx.external("sharedassets2.assets").objects))
+
 
 if __name__ == "__main__":
     unittest.main()

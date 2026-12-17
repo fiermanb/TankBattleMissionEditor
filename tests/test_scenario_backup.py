@@ -18,7 +18,8 @@ import zipfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from scenario_backup import ScenarioBackups, convert_fields, purge_inactive, walk_pptrs  # noqa: E402
+from scenario_backup import (ScenarioBackups, convert_fields, match_player_tanks, purge_inactive,  # noqa: E402
+                             similar_names, walk_pptrs)
 from scenarios import ScenarioManager  # noqa: E402
 from scene_io import GameContext, SceneFile, layout_tree  # noqa: E402
 from scene_model import SceneModel  # noqa: E402
@@ -35,6 +36,24 @@ class ConvertFieldsTest(unittest.TestCase):
                            [3, "int", "data", 0], [1, "int", "b", 0]])
         out = convert_fields({"a": 5, "b": 1.5, "gone": 7}, old, new)
         self.assertEqual(out, {"a": 5, "c": "", "d": [], "b": 0})
+
+    def test_player_tanks_follow_renamed_props(self):
+        stored = {"T-34_85_TankProp": [True, False], "KV-1_TankProp": [True, True], "Gone_TankProp": [True, False]}
+        current = {"T-34-85_TankProp", "KV-1_TankProp", "Firefly_TankProp"}
+        self.assertEqual(match_player_tanks(stored, current),
+                         {"T-34-85_TankProp": (True, False), "KV-1_TankProp": (True, True)})
+
+    def test_similar_asset_names(self):
+        same = (("Reticle_Lines (Russia)", "Reticle_Lines (Russian)"),
+                ("T-34_76_TankProp", "T-34-76_TankProp"))
+        different = (("Tiger-I_TankProp", "Tiger-II_TankProp"),
+                     ("Reticle_Scale (Russia 300)", "Reticle_Scale (Russian 350)"),
+                     ("T-34-76_TankProp", "AI_T-34-76_TankProp"),
+                     ("Reticle_Lines (Russia)", "Reticle_Lines (British)"))
+        for a, b in same:
+            self.assertTrue(similar_names(a, b), (a, b))
+        for a, b in different:
+            self.assertFalse(similar_names(a, b), (a, b))
 
 
 @unittest.skipUnless(os.path.isdir(GAME), "game not installed")
@@ -261,6 +280,35 @@ class ScenarioExchangeTest(unittest.TestCase):
             f.write(b"PK\x05\x06" + b"\0" * 18)
         with self.assertRaises(ValueError):
             backups.import_file(bad)
+
+
+@unittest.skipUnless(os.path.isdir(GAME), "game not installed")
+class IncludedScenariosTest(unittest.TestCase):
+    def test_included_scenarios_import(self):
+        """The scenarios shipped with the editor install in the installed game
+        version without lost references, with their own terrain and their
+        player's tank choice."""
+        import json
+        folder = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scenarios")
+        for name in sorted(f for f in os.listdir(folder) if f.endswith(".tbscenario")):
+            with self.subTest(name):
+                tmp = tempfile.mkdtemp(dir=os.path.dirname(GAME))
+                self.addCleanup(remove_tree, tmp)
+                game = os.path.join(tmp, "game")
+                os.makedirs(game)
+                mirror_game(game)
+                ctx = GameContext(game)
+                mgr = ScenarioManager(ctx, os.path.join(tmp, "backups"))
+                _, _, battle_idx, report = ScenarioBackups(ctx, mgr).import_file(os.path.join(folder, name))
+                self.assertFalse([line for line in report if "no longer exist" in line])
+                self.assertIsNotNone(SceneModel(ctx, battle_idx, terrain="heights").terrain)
+                with zipfile.ZipFile(os.path.join(folder, name)) as z:
+                    stored = json.loads(z.read("meta.json")).get("player_tanks") or {}
+                entry = next(c for c in mgr.custom if c["battle_index"] == battle_idx)
+                tanks = {t["prop"]: (t["available"], t["free"]) for t in mgr.player_tanks(entry)}
+                matched = match_player_tanks(stored, set(tanks))
+                self.assertEqual(len(matched), len(stored))
+                self.assertEqual({p: tanks[p] for p in matched}, matched)
 
 
 @unittest.skipUnless(os.path.isdir(GAME), "game not installed")

@@ -1,6 +1,6 @@
 # Copyright (C) 2026 fierman
 # SPDX-License-Identifier: GPL-3.0-only
-"""Map tools of the main window, after QGIS / ArcGIS: one exclusive tool that
+"""Map tools of the main window: one exclusive tool that
 stays active until another is chosen (tabs do not change it), an Add tool
 chosen from the Objects pane, routes drawn like lines, hints in the status bar.
 

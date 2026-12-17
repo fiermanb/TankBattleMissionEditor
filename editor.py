@@ -668,7 +668,7 @@ class TextFormDialog(Dialog):
             tk.Label(self.body, anchor="w", justify="left", fg="#555555", wraplength=430,
                      text="An empty terrain keeps only the player tank and the 'player destroyed' "
                           "event; objects over tunnels stay. Add enemies and a 'Mission complete' "
-                          "event yourself. AI navigation still avoids the removed buildings.").grid(
+                          "event yourself.").grid(
                 row=r, column=1, sticky="w", pady=(0, 4))
             r += 1
         tk.Label(self.body, text="Title:", anchor="w").grid(row=r, column=0, sticky="w", pady=2)
@@ -944,7 +944,7 @@ class EditorApp:
 
     def backup_scenario(self, battle_index):
         """Back up the custom scenario with this battle scene (after saves and
-        changes), so that a game update cannot delete it for good."""
+        changes), so that it can be restored after a game update."""
         entry = next((s for s in self.scenarios.custom if s["battle_index"] == battle_index), None)
         if entry is None:
             return
@@ -963,8 +963,7 @@ class EditorApp:
             self.backup_scenario(s["battle_index"])
         if todo:
             self.idle()
-            self.status(f"Backed up {len(todo)} custom scenario(s); a game update can no longer remove them for good.",
-                        "ok")
+            self.status(f"Backed up {len(todo)} custom scenario(s).", "ok")
 
     def restore_backups(self, items=None):
         """Restore backed-up scenarios that are not in the game (after a game
@@ -1035,9 +1034,8 @@ class EditorApp:
             self.status(f"Exporting failed: {e}", "warn", banner=True)
             return
         self.idle()
-        self.status(f"Exported '{entry['title']}' to {path} ({os.path.getsize(path) // 1024} KB). It holds no game "
-                    "files; the recipient needs the game and this editor (Scenario > Import scenario).",
-                    "ok", banner=True)
+        self.status(f"Exported '{entry['title']}' to {path} ({os.path.getsize(path) // 1024} KB). "
+                    "Scenario > Import scenario installs it.", "ok", banner=True)
 
     def import_scenario(self):
         """Install a .tbscenario file made with this editor (in any game version)."""
@@ -1159,16 +1157,15 @@ class EditorApp:
             return
         self.busy("Rebuilding the AI route map...")
         try:
-            polys, ntiles = self.rebuild_navmesh_now()
+            self.rebuild_navmesh_now()
         except Exception as e:
             self.idle()
             self.status(f"Rebuilding the AI route map failed: {e}", "warn", banner=True)
             return
         self.idle()
         self.update_title()
-        self.status(f"AI route map rebuilt: {polys} areas in {ntiles} tiles. Save to keep it "
-                    "(Table Of Contents > Terrain > AI route map shows it). Saving also rebuilds it by itself "
-                    "when terrain or objects changed.", "ok", banner=True)
+        self.status("AI route map rebuilt. Save to keep it (Table Of Contents > Terrain > AI route map "
+                    "shows it).", "ok", banner=True)
 
     def navmesh_polygons(self):
         """[(world (x, z) points, area code)] of the open scene's route map."""
@@ -1251,7 +1248,7 @@ class EditorApp:
         self.load_game(res)
 
     def load_game(self, game):
-        self.busy(f"Loading game data from {game} (scripts, type layouts)...")
+        self.busy(f"Loading game data from {game}...")
         try:
             ctx = GameContext(game)
         except Exception as e:
@@ -1440,8 +1437,8 @@ class EditorApp:
             f"Settings and backups: {settings.DATA_DIR}"), parent=self.root)
 
     def game_version_note(self):
-        """Whether this editor version supports the installed game version, in
-        the user's terms (Help > About)."""
+        """Help > About: whether this editor version supports the installed game
+        version."""
         if not self.ctx:
             return "-"
         if not self.ctx.verify_layouts:
@@ -1958,8 +1955,7 @@ class EditorApp:
         self.show_brush()
 
     def on_brush_select(self):
-        """Choosing a brush chooses the Draw terrain tool (as a template in
-        ArcGIS Create Features)."""
+        """Choosing a brush chooses the Draw terrain tool."""
         if self._brush_sync:
             return
         sel = self.brush_tree.selection()
@@ -2795,8 +2791,7 @@ class EditorApp:
         self.place_item(sel[0], self.view.cx, self.view.cz)
 
     def on_obj_select(self):
-        """Choosing an item in the Objects pane chooses the Add tool for it (as a
-        template in ArcGIS Create Features)."""
+        """Choosing an item in the Objects pane chooses the Add tool for it."""
         if self._obj_sync:
             return
         sel = self.obj_tree.selection()
@@ -3406,8 +3401,8 @@ class EditorApp:
     # ---- helpers -----------------------------------------------------
 
     def set_tool(self, tool, item=None):
-        """Make `tool` the one active map tool. As in QGIS and ArcGIS it stays
-        active until another tool is chosen; tabs and panels do not change it.
+        """Make `tool` the one active map tool. It stays active until another
+        tool is chosen; tabs and panels do not change it.
         The "add" tool places `item` (("template", key, label) or ("object",
         entry, label)) with each click on the map."""
         if self.sketch is not None:
@@ -3535,7 +3530,7 @@ class EditorApp:
             self.show_banner(text, kind)
 
     def show_banner(self, text, kind=None):
-        """Message bar along the top of the map (as in QGIS): information hides
+        """Message bar along the top of the map: information hides
         after a few seconds, a warning stays longer; x closes it."""
         bg, edge = MESSAGE_COLOURS.get(kind, MESSAGE_COLOURS[None])
         self.msg_bar.config(bg=bg, highlightbackground=edge)
@@ -3597,8 +3592,7 @@ class EditorApp:
             messagebox.showwarning(
                 "Game is running",
                 f"Tank Battle Classic is running. Close the game before you {action}: the game reads its "
-                "mission and scene lists only when it starts, so a change made now leaves it with an "
-                "outdated list (a new or changed mission can then load as a grey screen).",
+                "mission list only when it starts.",
                 parent=self.root)
             self.status(f"Close the game before you {action}.", "warn")
             return False
@@ -3636,9 +3630,8 @@ class EditorApp:
                 f"Tank Battle Classic was updated on Steam after this editor version ({__version__}) was "
                 "released. This mission uses game data that the update changed, so this editor version "
                 "cannot open it.\n\n"
-                "Your game and your missions are not affected. Install the newest editor version: unzip it "
-                "over this one; your scenarios, backups and settings stay. If there is no newer version yet, "
-                "it follows soon after a game update.\n\n"
+                "Your game and your missions are not affected. Install the newest editor version by "
+                "unzipping it over this one; your scenarios, backups and settings are kept.\n\n"
                 "Open the download page now?", icon="warning", parent=self.root):
             webbrowser.open(RELEASES_URL)
 
@@ -3961,8 +3954,7 @@ class EditorApp:
         if self.ctx and not self.game_closed("remove scenarios"):
             return
         removed, kept = self.scenarios.removable()
-        other_copy = ("made by another copy of the editor (the installed program or the source version) "
-                      "before this copy changed the game; remove them with that copy")
+        other_copy = "made by another copy of the editor; remove them with that copy"
         if not self.scenarios.has_changes():
             if kept:
                 self.status("The custom scenarios here were " + other_copy + ".", "warn", banner=True)
@@ -4534,7 +4526,7 @@ class EditorApp:
         self.start_sketch(pack, len(self.model.undo_stack), created=False)
 
     def start_sketch(self, pack, start, created):
-        """Route drawing, as a line in QGIS / ArcGIS: left click adds a waypoint,
+        """Route drawing: left click adds a waypoint,
         right-click, double-click or Enter finishes, Backspace removes the last
         waypoint, Esc cancels. `start` is the undo depth before the route's
         first edit (cancel undoes back to it); `created`: the route is new."""
@@ -4688,7 +4680,7 @@ class EditorApp:
 
     def create_event(self, event_type):
         """New event of the given type, built from an event of that type in the
-        object library (for sensible type-specific values) or else from any event
+        object library (for its type-specific values) or else from any event
         in this mission, with all references and the message cleared."""
         m = self.model
         ent = next((e for e in self.library.events or [] if e["type"] == event_type), None)
@@ -5693,7 +5685,7 @@ class EditorApp:
         self.coord_lbl.config(text=f"{wx:.2f}  {wz:.2f} Meters{gtxt}")
 
     def on_space(self, e):
-        """Space held: temporary pan in every tool (as in QGIS)."""
+        """Space held: temporary pan in every tool."""
         if self.typing():
             return None
         down = str(e.type) in ("KeyPress", "2")

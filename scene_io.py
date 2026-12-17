@@ -294,20 +294,29 @@ class GameContext:
         return node
 
     def external(self, name):
-        """Open (cached) another serialized file of the game by its external path."""
-        if name not in self._external_cache:
-            rel = name
-            if rel.startswith("Library/"):
-                rel = "Resources/" + rel[len("Library/"):]
-            path = os.path.join(self.data_dir, rel)
+        """Open (cached) another serialized file of the game by its external path.
+        The cache follows the file on disk: a file written since it was read
+        (a saved scenario, or a new scenario at the index of a removed one) is
+        read again."""
+        rel = name
+        if rel.startswith("Library/"):
+            rel = "Resources/" + rel[len("Library/"):]
+        path = os.path.join(self.data_dir, rel)
+        try:
+            st = os.stat(path)
+            stamp = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            stamp = None
+        cached = self._external_cache.get(name)
+        if cached is None or cached[0] != stamp:
             sf = None
-            if os.path.isfile(path):
+            if stamp is not None:
                 with open(path, "rb") as f:
                     raw = f.read()
                 env = UnityPy.Environment(fs=_ReadAllFileSystem(), path=os.path.dirname(path))
                 sf = env.load_file(raw, name=os.path.basename(path))
-            self._external_cache[name] = sf
-        return self._external_cache[name]
+            cached = self._external_cache[name] = (stamp, sf)
+        return cached[1]
 
 
 class SceneFile:

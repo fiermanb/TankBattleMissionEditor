@@ -38,6 +38,15 @@ def replace_file(path, data):
         f.write(data)
     os.replace(tmp, path)
 
+
+def copy_file(src, dst):
+    """Copy a file via a temporary file and an atomic rename, so that a file
+    already at dst (for example a leftover of a removed scenario) is replaced,
+    not written over."""
+    tmp = dst + ".tmp"
+    shutil.copy2(src, tmp)
+    os.replace(tmp, dst)
+
 from scene_io import SceneFile
 from scene_model import SceneModel, tank_catalogue
 
@@ -210,8 +219,8 @@ class ScenarioManager:
                 d["sceneProp"] = {"m_FileID": fid, "m_PathID": entry["mission_asset"]}
                 menu.write(pid, d)
         menu.save(os.path.join(ctx.data_dir, f"level{entry['menu_index']}"))
-        shutil.copy2(os.path.join(ctx.data_dir, f"sharedassets{menu_src}.assets"),
-                     os.path.join(ctx.data_dir, f"sharedassets{entry['menu_index']}.assets"))
+        copy_file(os.path.join(ctx.data_dir, f"sharedassets{menu_src}.assets"),
+                  os.path.join(ctx.data_dir, f"sharedassets{entry['menu_index']}.assets"))
         self.set_mission_fields(entry["battle_scene"], Preview_Textures=list(src["Preview_Textures"]))
         for s in self.manifest["scenarios"]:
             if s["scene_id"] == entry["scene_id"]:
@@ -437,10 +446,10 @@ class ScenarioManager:
             written.append(os.path.join(data, f"level{menu_idx}"))
             menu.save(written[-1])
             for idx, srcidx in ((menu_idx, menu_src), (battle_idx, battle_src)):
-                shutil.copy2(os.path.join(data, f"sharedassets{srcidx}.assets"),
-                             os.path.join(data, f"sharedassets{idx}.assets"))
+                copy_file(os.path.join(data, f"sharedassets{srcidx}.assets"),
+                          os.path.join(data, f"sharedassets{idx}.assets"))
                 written.append(os.path.join(data, f"sharedassets{idx}.assets"))
-            shutil.copy2(os.path.join(data, f"level{battle_src}"), os.path.join(data, f"level{battle_idx}"))
+            copy_file(os.path.join(data, f"level{battle_src}"), os.path.join(data, f"level{battle_idx}"))
             written.append(os.path.join(data, f"level{battle_idx}"))
             mf.save()
             select.save()
@@ -749,8 +758,8 @@ class ScenarioManager:
         _, kept = self.removable()
         if self.manifest.get("scenarios") and len(kept) == len(self.manifest["scenarios"]) and not all(
                 os.path.exists(os.path.join(self.shared_dir, n + ".orig")) for n in SHARED_FILES):
-            raise ValueError("these scenarios were made by another copy of the editor (the installed program "
-                             "or the source version); remove them with that copy")
+            raise ValueError("these scenarios were made by another copy of the editor; remove them with that "
+                             "copy")
         path = os.path.join(self.shared_dir, "globalgamemanagers.orig")
         if os.path.exists(path):
             sf = SceneFile(self.ctx, path)

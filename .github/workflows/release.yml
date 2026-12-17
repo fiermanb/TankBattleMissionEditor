@@ -2,13 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 #
 # Builds the standalone executable and publishes it as a GitHub release when a
-# version tag (v1.0.0, v1.1.0, ...) is pushed. Can also be run manually from
-# the Actions tab (then the zip is only kept as a workflow artifact).
-#
-# Code signing (SignPath Foundation) is used once it is set up: add the
-# repository secret SIGNPATH_API_TOKEN and the repository variable
-# SIGNPATH_ORGANIZATION_ID, and check the project and signing-policy slugs
-# below against the SignPath project. Without them the release is unsigned.
+# version tag (v1.0.0, v1.1.0, ...) is pushed. Run manually from the Actions
+# tab, it keeps the zip as a workflow artifact only. The executable is signed
+# through SignPath when the secret SIGNPATH_API_TOKEN is set.
 
 name: Build and release
 

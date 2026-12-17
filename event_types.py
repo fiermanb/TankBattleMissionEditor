@@ -5,7 +5,7 @@
 One description per event type and per trigger type: which fields apply, with
 label, input kind, unit and help text. The Properties panel and the events
 table are built from it, so they show only fields that do something in the
-game. Confirmed in the game (Trigger Test, rounds 1-10):
+game. In the game:
 
   - only message events (show message, mission complete, mission failed)
     show their message; text on other types is ignored,
